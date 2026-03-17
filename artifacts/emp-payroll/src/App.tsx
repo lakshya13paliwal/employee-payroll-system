@@ -58,7 +58,7 @@ function Router() {
       <Route path="/admin/payroll" component={AdminPayroll} />
 
       {/* Employee Routes */}
-      <Route path="/employee/dashboard" component={Home} />
+      <Route path="/employee/dashboard" component={EmployeeProfile} />
       <Route path="/employee/profile" component={EmployeeProfile} />
       <Route path="/employee/attendance" component={EmployeeAttendance} />
       <Route path="/employee/payroll" component={EmployeePayroll} />
