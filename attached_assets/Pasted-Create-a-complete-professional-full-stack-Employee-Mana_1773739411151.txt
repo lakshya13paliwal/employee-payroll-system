@@ -1,0 +1,51 @@
+Create a complete, professional, full-stack Employee Management + Payroll System in Replit using modern best practices. Do NOT use Replit Auth — build custom authentication from scratch.
+
+Tech stack must be:
+- Backend: Node.js + Express.js
+- Database: MongoDB (use MongoDB Atlas — include clear instructions in README how to connect via .env)
+- Frontend: React (Vite or Create React App is fine, but prefer Vite for speed)
+- Styling: Tailwind CSS
+- Authentication: JWT (httpOnly cookies preferred) + bcrypt for passwords
+- OTP for forgot password: Use a placeholder SMS simulation (console.log OTP) but structure code so it can later use Twilio / MSG91 / Fast2SMS (include env vars and commented integration code)
+
+Core requirements:
+
+Authentication & Users:
+- Register: username (unique), phone (unique, Indian format preferred e.g. +91xxxxxxxxxx), password
+- Login: with username OR phone + password → returns JWT
+- Roles: admin (HR) and employee
+- Forgot password: user enters phone → generate 6-digit OTP → simulate send (console.log + store in DB with 10 min expiry) → then verify OTP + new password
+- Protected routes using JWT middleware
+
+Database Models (MongoDB schemas):
+- User: username, phone, password (hashed), role ("admin"|"employee")
+- Employee: linked to User (userId), fullName, empId (auto like EMP001), department, designation, basicSalary, joiningDate, bankAccount, ifsc
+- Attendance: employeeId, date, status ("present","absent","half","leave"), checkIn?, checkOut?
+- Payroll: employeeId, monthYear (YYYY-MM), basic, allowances, deductions, absentDays, netSalary, status ("pending","processed"), payslipPdfUrl (string placeholder)
+
+Main Features:
+- Admin dashboard:
+  - CRUD for employees (add, list with search/filter, edit, delete)
+  - Mark/view attendance (calendar or table view — simple react component)
+  - Monthly payroll process: button to calculate for all employees (net = basic + allow - ded - absent*perday), generate record
+  - Generate payslip: simple PDF (use pdf-lib or jspdf in backend) with breakdown → return download link or base64
+- Employee dashboard:
+  - View own profile
+  - View own attendance history
+  - View/download own payslips (list by month)
+
+Additional must-haves:
+- Proper folder structure: /server (express), /client (react), shared types if possible
+- .env example with: PORT, MONGO_URI, JWT_SECRET, OTP_EXPIRY_MINUTES=10
+- CORS properly set up
+- Basic error handling & input validation (express-validator or zod)
+- README.md with:
+  - How to set up MongoDB Atlas
+  - How to run backend & frontend separately or together
+  - Important: "This is production-style structure — ready to move to Vercel later"
+
+Make it clean, modular, well-commented. Use React Router for navigation. Include simple protected routes (admin vs employee). Start with basic but complete UI (tables, forms, responsive with Tailwind).
+
+Do NOT make a toy/demo — aim for something that could realistically be shown in a job interview or final-year project (serious auth + OTP flow + payroll logic + PDF).
+
+Generate full project structure with code.

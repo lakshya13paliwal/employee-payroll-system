@@ -1,0 +1,19 @@
+packages:
+  "framer-motion": "For page transitions and smooth UI animations"
+  "recharts": "For dashboard charts and data visualization"
+  "date-fns": "For elegant date formatting across the application"
+  "react-hook-form": "For robust form state management"
+  "@hookform/resolvers": "For Zod schema validation integration"
+
+images:
+  - path: "artifacts/emp-payroll/public/images/auth-hero.png"
+    description: "Modern abstract corporate background with soft geometric shapes in deep blue and indigo, subtle glassmorphism effects, 4k highly detailed"
+    aspect_ratio: "16:9"
+  - path: "artifacts/emp-payroll/public/images/logo-icon.png"
+    description: "Minimalist modern geometric logo icon for a corporate payroll software, white on transparent background"
+    aspect_ratio: "1:1"
+
+notes:
+  - The API endpoints are fully typed and accessible via @workspace/api-client-react
+  - Auth uses httpOnly cookies, so credentials: 'include' is handled by customFetch
+  - Orval generated hooks require { data: PayloadType } for mutations

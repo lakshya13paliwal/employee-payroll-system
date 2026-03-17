@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Employee Management + Payroll System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: employees
+    description: Employee management
+  - name: attendance
+    description: Attendance tracking
+  - name: payroll
+    description: Payroll management
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,488 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login with username/phone and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      tags: [auth]
+      summary: Request OTP for password reset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordRequest"
+      responses:
+        "200":
+          description: OTP sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/verify-otp:
+    post:
+      operationId: verifyOtp
+      tags: [auth]
+      summary: Verify OTP and reset password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyOtpRequest"
+      responses:
+        "200":
+          description: Password reset successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: Invalid or expired OTP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /employees:
+    get:
+      operationId: listEmployees
+      tags: [employees]
+      summary: List all employees
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: department
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: List of employees
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeeListResponse"
+
+    post:
+      operationId: createEmployee
+      tags: [employees]
+      summary: Create a new employee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEmployeeRequest"
+      responses:
+        "201":
+          description: Employee created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /employees/{id}:
+    get:
+      operationId: getEmployee
+      tags: [employees]
+      summary: Get employee by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Employee details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      operationId: updateEmployee
+      tags: [employees]
+      summary: Update employee
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEmployeeRequest"
+      responses:
+        "200":
+          description: Updated employee
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+
+    delete:
+      operationId: deleteEmployee
+      tags: [employees]
+      summary: Delete employee
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /employees/me:
+    get:
+      operationId: getMyProfile
+      tags: [employees]
+      summary: Get current employee profile
+      responses:
+        "200":
+          description: Employee profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /attendance:
+    get:
+      operationId: listAttendance
+      tags: [attendance]
+      summary: List attendance records
+      parameters:
+        - name: employeeId
+          in: query
+          schema:
+            type: string
+        - name: month
+          in: query
+          schema:
+            type: string
+            description: "YYYY-MM format"
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Attendance records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceListResponse"
+
+    post:
+      operationId: markAttendance
+      tags: [attendance]
+      summary: Mark attendance for an employee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkAttendanceRequest"
+      responses:
+        "201":
+          description: Attendance marked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attendance"
+
+  /attendance/{id}:
+    put:
+      operationId: updateAttendance
+      tags: [attendance]
+      summary: Update attendance record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAttendanceRequest"
+      responses:
+        "200":
+          description: Updated attendance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attendance"
+
+  /attendance/summary:
+    get:
+      operationId: getAttendanceSummary
+      tags: [attendance]
+      summary: Get attendance summary for month
+      parameters:
+        - name: employeeId
+          in: query
+          schema:
+            type: string
+        - name: month
+          in: query
+          required: true
+          schema:
+            type: string
+            description: "YYYY-MM format"
+      responses:
+        "200":
+          description: Attendance summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceSummary"
+
+  /payroll:
+    get:
+      operationId: listPayroll
+      tags: [payroll]
+      summary: List payroll records
+      parameters:
+        - name: employeeId
+          in: query
+          schema:
+            type: string
+        - name: monthYear
+          in: query
+          schema:
+            type: string
+            description: "YYYY-MM format"
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, processed]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Payroll records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayrollListResponse"
+
+  /payroll/process:
+    post:
+      operationId: processPayroll
+      tags: [payroll]
+      summary: Process payroll for all employees for a month
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProcessPayrollRequest"
+      responses:
+        "200":
+          description: Payroll processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessPayrollResponse"
+
+  /payroll/{id}/payslip:
+    get:
+      operationId: generatePayslip
+      tags: [payroll]
+      summary: Generate and download payslip PDF
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payslip PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /payroll/my:
+    get:
+      operationId: getMyPayroll
+      tags: [payroll]
+      summary: Get current employee's payroll records
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 12
+      responses:
+        "200":
+          description: My payroll records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayrollListResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +519,361 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required: [error]
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+
+    RegisterRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 3
+        phone:
+          type: string
+          pattern: '^\+91[0-9]{10}$'
+        password:
+          type: string
+          minLength: 6
+        role:
+          type: string
+          enum: [admin, employee]
+          default: employee
+      required: [username, phone, password]
+
+    LoginRequest:
+      type: object
+      properties:
+        identifier:
+          type: string
+          description: Username or phone number
+        password:
+          type: string
+      required: [identifier, password]
+
+    ForgotPasswordRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+      required: [phone]
+
+    VerifyOtpRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+        otp:
+          type: string
+          minLength: 6
+          maxLength: 6
+        newPassword:
+          type: string
+          minLength: 6
+      required: [phone, otp, newPassword]
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+          enum: [admin, employee]
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, username, phone, role, createdAt]
+
+    AuthResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserResponse"
+      required: [message, user]
+
+    Employee:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        empId:
+          type: string
+        fullName:
+          type: string
+        department:
+          type: string
+        designation:
+          type: string
+        basicSalary:
+          type: number
+        allowances:
+          type: number
+        deductions:
+          type: number
+        joiningDate:
+          type: string
+          format: date
+        bankAccount:
+          type: string
+        ifsc:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        username:
+          type: string
+        phone:
+          type: string
+      required: [id, empId, fullName, department, designation, basicSalary, joiningDate]
+
+    EmployeeListResponse:
+      type: object
+      properties:
+        employees:
+          type: array
+          items:
+            $ref: "#/components/schemas/Employee"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [employees, total, page, limit]
+
+    CreateEmployeeRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        phone:
+          type: string
+        password:
+          type: string
+          minLength: 6
+        fullName:
+          type: string
+        department:
+          type: string
+        designation:
+          type: string
+        basicSalary:
+          type: number
+        allowances:
+          type: number
+          default: 0
+        deductions:
+          type: number
+          default: 0
+        joiningDate:
+          type: string
+        bankAccount:
+          type: string
+        ifsc:
+          type: string
+      required: [username, phone, password, fullName, department, designation, basicSalary, joiningDate]
+
+    UpdateEmployeeRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+        department:
+          type: string
+        designation:
+          type: string
+        basicSalary:
+          type: number
+        allowances:
+          type: number
+        deductions:
+          type: number
+        joiningDate:
+          type: string
+        bankAccount:
+          type: string
+        ifsc:
+          type: string
+
+    Attendance:
+      type: object
+      properties:
+        id:
+          type: integer
+        employeeId:
+          type: integer
+        date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [present, absent, half, leave]
+        checkIn:
+          type: string
+          nullable: true
+        checkOut:
+          type: string
+          nullable: true
+        employeeName:
+          type: string
+        empId:
+          type: string
+      required: [id, employeeId, date, status]
+
+    AttendanceListResponse:
+      type: object
+      properties:
+        attendance:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attendance"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [attendance, total, page, limit]
+
+    AttendanceSummary:
+      type: object
+      properties:
+        employeeId:
+          type: integer
+        month:
+          type: string
+        present:
+          type: integer
+        absent:
+          type: integer
+        half:
+          type: integer
+        leave:
+          type: integer
+        total:
+          type: integer
+      required: [employeeId, month, present, absent, half, leave, total]
+
+    MarkAttendanceRequest:
+      type: object
+      properties:
+        employeeId:
+          type: integer
+        date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [present, absent, half, leave]
+        checkIn:
+          type: string
+        checkOut:
+          type: string
+      required: [employeeId, date, status]
+
+    UpdateAttendanceRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [present, absent, half, leave]
+        checkIn:
+          type: string
+        checkOut:
+          type: string
+
+    Payroll:
+      type: object
+      properties:
+        id:
+          type: integer
+        employeeId:
+          type: integer
+        monthYear:
+          type: string
+        basic:
+          type: number
+        allowances:
+          type: number
+        deductions:
+          type: number
+        absentDays:
+          type: integer
+        halfDays:
+          type: integer
+        netSalary:
+          type: number
+        status:
+          type: string
+          enum: [pending, processed]
+        createdAt:
+          type: string
+          format: date-time
+        employeeName:
+          type: string
+        empId:
+          type: string
+        department:
+          type: string
+        designation:
+          type: string
+      required: [id, employeeId, monthYear, basic, allowances, deductions, absentDays, halfDays, netSalary, status]
+
+    PayrollListResponse:
+      type: object
+      properties:
+        payroll:
+          type: array
+          items:
+            $ref: "#/components/schemas/Payroll"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [payroll, total, page, limit]
+
+    ProcessPayrollRequest:
+      type: object
+      properties:
+        monthYear:
+          type: string
+          description: "YYYY-MM format"
+      required: [monthYear]
+
+    ProcessPayrollResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        processed:
+          type: integer
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/Payroll"
+      required: [message, processed, records]

@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Employee Management + Payroll System"
+version = "1.0.0"
+id = "artifacts/emp-payroll"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 24645
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/emp-payroll run dev"
+
+[services.env]
+PORT = "24645"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/emp-payroll", "run", "build"]
+publicDir = "artifacts/emp-payroll/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
