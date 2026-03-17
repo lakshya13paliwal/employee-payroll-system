@@ -271,41 +271,42 @@ router.get("/:id/payslip", authenticate, async (req, res) => {
     // Table header
     page.drawRectangle({ x: 30, y: y - 5, width: width - 60, height: 25, color: blue });
     page.drawText("Component", { x: 50, y: y + 5, size: 10, font: boldFont, color: white });
-    page.drawText("Amount (₹)", { x: 350, y: y + 5, size: 10, font: boldFont, color: white });
+    page.drawText("Amount (Rs.)", { x: 340, y: y + 5, size: 10, font: boldFont, color: white });
     page.drawText("Type", { x: 470, y: y + 5, size: 10, font: boldFont, color: white });
 
     const drawRow = (label: string, amount: string, type: string, rowY: number, shaded: boolean) => {
       if (shaded) page.drawRectangle({ x: 30, y: rowY - 5, width: width - 60, height: 22, color: rgb(0.97, 0.97, 0.97) });
       page.drawText(label, { x: 50, y: rowY + 3, size: 10, font, color: dark });
-      page.drawText(amount, { x: 350, y: rowY + 3, size: 10, font, color: dark });
+      page.drawText(amount, { x: 340, y: rowY + 3, size: 10, font, color: dark });
       page.drawText(type, { x: 470, y: rowY + 3, size: 10, font, color: type === "Earning" ? green : rgb(0.8, 0.1, 0.1) });
     };
 
     const basic = parseFloat(payroll.basic as string);
     const allowances = parseFloat(payroll.allowances as string || "0");
     const deductions = parseFloat(payroll.deductions as string || "0");
-    const daysInMonth = new Date(...payroll.monthYear.split("-").map(Number) as [number, number, 0]).getDate();
+    const [pyear, pmon] = payroll.monthYear.split("-").map(Number);
+    const daysInMonth = new Date(pyear!, pmon!, 0).getDate();
     const perDay = basic / daysInMonth;
     const absentDeduction = payroll.absentDays * perDay;
     const halfDeduction = payroll.halfDays * (perDay / 2);
 
     y -= 25;
-    drawRow("Basic Salary", `₹${basic.toFixed(2)}`, "Earning", y, false);
+    drawRow("Basic Salary", `Rs. ${basic.toFixed(2)}`, "Earning", y, false);
     y -= 22;
-    drawRow("Allowances", `₹${allowances.toFixed(2)}`, "Earning", y, true);
+    drawRow("Allowances", `Rs. ${allowances.toFixed(2)}`, "Earning", y, true);
     y -= 22;
-    drawRow("Fixed Deductions", `₹${deductions.toFixed(2)}`, "Deduction", y, false);
+    drawRow("Fixed Deductions", `Rs. ${deductions.toFixed(2)}`, "Deduction", y, false);
     y -= 22;
-    drawRow(`Absent Days (${payroll.absentDays} days)`, `₹${absentDeduction.toFixed(2)}`, "Deduction", y, true);
+    drawRow(`Absent Days (${payroll.absentDays} days)`, `Rs. ${absentDeduction.toFixed(2)}`, "Deduction", y, true);
     y -= 22;
-    drawRow(`Half Days (${payroll.halfDays} days)`, `₹${halfDeduction.toFixed(2)}`, "Deduction", y, false);
+    drawRow(`Half Days (${payroll.halfDays} days)`, `Rs. ${halfDeduction.toFixed(2)}`, "Deduction", y, false);
 
     // Net salary box
     y -= 50;
     page.drawRectangle({ x: 30, y: y - 10, width: width - 60, height: 50, color: blue });
     page.drawText("NET SALARY PAYABLE", { x: 50, y: y + 20, size: 12, font: boldFont, color: white });
-    page.drawText(`₹${parseFloat(payroll.netSalary as string).toFixed(2)}`, {
-      x: width - 200, y: y + 20, size: 16, font: boldFont, color: white,
+    page.drawText(`Rs. ${parseFloat(payroll.netSalary as string).toFixed(2)}`, {
+      x: width - 220, y: y + 20, size: 16, font: boldFont, color: white,
     });
 
     // Attendance summary

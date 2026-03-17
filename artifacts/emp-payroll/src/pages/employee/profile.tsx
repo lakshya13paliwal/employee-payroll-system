@@ -8,7 +8,19 @@ export default function EmployeeProfile() {
   const { data: profile, isLoading } = useGetMyProfile();
 
   if (isLoading) return <AppLayout><div className="animate-pulse flex space-x-4"><div className="rounded-full bg-slate-200 h-10 w-10"></div><div className="flex-1 space-y-6 py-1"><div className="h-2 bg-slate-200 rounded"></div></div></div></AppLayout>;
-  if (!profile) return <AppLayout><div>Error loading profile</div></AppLayout>;
+  if (!profile) return (
+    <AppLayout>
+      <div className="max-w-4xl mx-auto mt-16 text-center space-y-4">
+        <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mx-auto">
+          <User className="w-10 h-10 text-muted-foreground" />
+        </div>
+        <h2 className="text-2xl font-bold text-foreground">Profile Not Set Up Yet</h2>
+        <p className="text-muted-foreground max-w-md mx-auto">
+          Your employee profile hasn't been created by the admin yet. Please contact your HR administrator to set up your employee record.
+        </p>
+      </div>
+    </AppLayout>
+  );
 
   return (
     <AppLayout>
