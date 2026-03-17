@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AppLayout } from "@/components/layout/app-layout";
-import { useListEmployees, useCreateEmployee, useDeleteEmployee } from "@workspace/api-client-react";
+import { useListEmployees, useCreateEmployee, useUpdateEmployee, useDeleteEmployee } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Plus, Search, Trash2, Edit, AlertCircle } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
-const empSchema = z.object({
+const createSchema = z.object({
   username: z.string().min(3, "Required"),
   phone: z.string().regex(/^\+91[0-9]{10}$/, "Format: +91XXXXXXXXXX"),
   password: z.string().min(6, "Min 6 chars"),
@@ -33,35 +33,92 @@ const empSchema = z.object({
   ifsc: z.string().optional(),
 });
 
-type EmpFormValues = z.infer<typeof empSchema>;
+const editSchema = z.object({
+  fullName: z.string().min(2, "Required"),
+  department: z.string().min(2, "Required"),
+  designation: z.string().min(2, "Required"),
+  basicSalary: z.coerce.number().min(1000, "Min 1000"),
+  allowances: z.coerce.number().default(0),
+  deductions: z.coerce.number().default(0),
+  joiningDate: z.string().min(1, "Required"),
+  bankAccount: z.string().optional(),
+  ifsc: z.string().optional(),
+});
+
+type CreateFormValues = z.infer<typeof createSchema>;
+type EditFormValues = z.infer<typeof editSchema>;
+
+type Employee = {
+  id: number;
+  empId: string;
+  fullName: string;
+  department: string;
+  designation: string;
+  basicSalary: string | number;
+  allowances?: string | number;
+  deductions?: string | number;
+  joiningDate: string;
+  bankAccount?: string | null;
+  ifsc?: string | null;
+};
 
 export default function Employees() {
   const [search, setSearch] = useState("");
-  const [isOpen, setIsOpen] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useListEmployees({ search, limit: 50 });
   const createMutation = useCreateEmployee();
+  const updateMutation = useUpdateEmployee();
   const deleteMutation = useDeleteEmployee();
 
-  const form = useForm<EmpFormValues>({
-    resolver: zodResolver(empSchema),
-    defaultValues: {
-      allowances: 0,
-      deductions: 0,
-    }
+  const createForm = useForm<CreateFormValues>({
+    resolver: zodResolver(createSchema),
+    defaultValues: { allowances: 0, deductions: 0 }
   });
 
-  const onSubmit = async (vals: EmpFormValues) => {
+  const editForm = useForm<EditFormValues>({
+    resolver: zodResolver(editSchema),
+  });
+
+  const onCreateSubmit = async (vals: CreateFormValues) => {
     try {
       await createMutation.mutateAsync({ data: vals });
       queryClient.invalidateQueries({ queryKey: ["/api/employees"] });
-      setIsOpen(false);
-      form.reset();
+      setIsCreateOpen(false);
+      createForm.reset();
       toast({ title: "Employee created successfully" });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Failed to create", description: e.message });
+    }
+  };
+
+  const openEdit = (emp: Employee) => {
+    setEditingEmployee(emp);
+    editForm.reset({
+      fullName: emp.fullName,
+      department: emp.department,
+      designation: emp.designation,
+      basicSalary: Number(emp.basicSalary),
+      allowances: Number(emp.allowances ?? 0),
+      deductions: Number(emp.deductions ?? 0),
+      joiningDate: emp.joiningDate,
+      bankAccount: emp.bankAccount ?? "",
+      ifsc: emp.ifsc ?? "",
+    });
+  };
+
+  const onEditSubmit = async (vals: EditFormValues) => {
+    if (!editingEmployee) return;
+    try {
+      await updateMutation.mutateAsync({ id: editingEmployee.id.toString(), data: vals });
+      queryClient.invalidateQueries({ queryKey: ["/api/employees"] });
+      setEditingEmployee(null);
+      toast({ title: "Employee updated successfully" });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Failed to update", description: e.message });
     }
   };
 
@@ -72,7 +129,7 @@ export default function Employees() {
       queryClient.invalidateQueries({ queryKey: ["/api/employees"] });
       toast({ title: "Deleted successfully" });
     } catch (e: any) {
-      toast({ variant: "destructive", title: "Delete failed" });
+      toast({ variant: "destructive", title: "Delete failed", description: e.message });
     }
   };
 
@@ -85,7 +142,7 @@ export default function Employees() {
             <p className="text-muted-foreground font-medium mt-1">Manage employee directory and records</p>
           </div>
           
-          <Dialog open={isOpen} onOpenChange={setIsOpen}>
+          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger asChild>
               <Button className="rounded-xl shadow-lg shadow-primary/20 transition-all hover:-translate-y-0.5">
                 <Plus className="w-5 h-5 mr-2" /> Add Employee
@@ -95,64 +152,126 @@ export default function Employees() {
               <DialogHeader>
                 <DialogTitle className="font-display text-2xl">New Employee</DialogTitle>
               </DialogHeader>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+              <form onSubmit={createForm.handleSubmit(onCreateSubmit)} className="space-y-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Full Name</Label>
-                    <Input {...form.register("fullName")} className="rounded-lg" />
-                    {form.formState.errors.fullName && <p className="text-xs text-destructive">{form.formState.errors.fullName.message}</p>}
+                    <Input {...createForm.register("fullName")} className="rounded-lg" />
+                    {createForm.formState.errors.fullName && <p className="text-xs text-destructive">{createForm.formState.errors.fullName.message}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label>Username</Label>
-                    <Input {...form.register("username")} className="rounded-lg" />
-                    {form.formState.errors.username && <p className="text-xs text-destructive">{form.formState.errors.username.message}</p>}
+                    <Input {...createForm.register("username")} className="rounded-lg" />
+                    {createForm.formState.errors.username && <p className="text-xs text-destructive">{createForm.formState.errors.username.message}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label>Phone (+91...)</Label>
-                    <Input {...form.register("phone")} className="rounded-lg" />
-                    {form.formState.errors.phone && <p className="text-xs text-destructive">{form.formState.errors.phone.message}</p>}
+                    <Input {...createForm.register("phone")} placeholder="+91XXXXXXXXXX" className="rounded-lg" />
+                    {createForm.formState.errors.phone && <p className="text-xs text-destructive">{createForm.formState.errors.phone.message}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label>Initial Password</Label>
-                    <Input type="password" {...form.register("password")} className="rounded-lg" />
-                    {form.formState.errors.password && <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>}
+                    <Input type="password" {...createForm.register("password")} className="rounded-lg" />
+                    {createForm.formState.errors.password && <p className="text-xs text-destructive">{createForm.formState.errors.password.message}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label>Department</Label>
-                    <Input {...form.register("department")} className="rounded-lg" />
-                    {form.formState.errors.department && <p className="text-xs text-destructive">{form.formState.errors.department.message}</p>}
+                    <Input {...createForm.register("department")} className="rounded-lg" />
+                    {createForm.formState.errors.department && <p className="text-xs text-destructive">{createForm.formState.errors.department.message}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label>Designation</Label>
-                    <Input {...form.register("designation")} className="rounded-lg" />
-                    {form.formState.errors.designation && <p className="text-xs text-destructive">{form.formState.errors.designation.message}</p>}
+                    <Input {...createForm.register("designation")} className="rounded-lg" />
+                    {createForm.formState.errors.designation && <p className="text-xs text-destructive">{createForm.formState.errors.designation.message}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label>Joining Date</Label>
-                    <Input type="date" {...form.register("joiningDate")} className="rounded-lg" />
-                    {form.formState.errors.joiningDate && <p className="text-xs text-destructive">{form.formState.errors.joiningDate.message}</p>}
+                    <Input type="date" {...createForm.register("joiningDate")} className="rounded-lg" />
+                    {createForm.formState.errors.joiningDate && <p className="text-xs text-destructive">{createForm.formState.errors.joiningDate.message}</p>}
                   </div>
                   <div className="space-y-2">
-                    <Label>Basic Salary (₹)</Label>
-                    <Input type="number" {...form.register("basicSalary")} className="rounded-lg" />
-                    {form.formState.errors.basicSalary && <p className="text-xs text-destructive">{form.formState.errors.basicSalary.message}</p>}
+                    <Label>Basic Salary (Rs.)</Label>
+                    <Input type="number" {...createForm.register("basicSalary")} className="rounded-lg" />
+                    {createForm.formState.errors.basicSalary && <p className="text-xs text-destructive">{createForm.formState.errors.basicSalary.message}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label>Bank Account (Optional)</Label>
-                    <Input {...form.register("bankAccount")} className="rounded-lg" />
+                    <Input {...createForm.register("bankAccount")} className="rounded-lg" />
                   </div>
                   <div className="space-y-2">
                     <Label>IFSC (Optional)</Label>
-                    <Input {...form.register("ifsc")} className="rounded-lg" />
+                    <Input {...createForm.register("ifsc")} className="rounded-lg" />
                   </div>
                 </div>
-                <Button type="submit" disabled={form.formState.isSubmitting} className="w-full rounded-xl mt-4">
-                  {form.formState.isSubmitting ? "Saving..." : "Save Employee"}
+                <Button type="submit" disabled={createForm.formState.isSubmitting} className="w-full rounded-xl mt-4">
+                  {createForm.formState.isSubmitting ? "Saving..." : "Save Employee"}
                 </Button>
               </form>
             </DialogContent>
           </Dialog>
         </div>
+
+        {/* Edit Dialog */}
+        <Dialog open={!!editingEmployee} onOpenChange={(open) => { if (!open) setEditingEmployee(null); }}>
+          <DialogContent className="sm:max-w-[600px] rounded-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="font-display text-2xl">Edit Employee — {editingEmployee?.empId}</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Full Name</Label>
+                  <Input {...editForm.register("fullName")} className="rounded-lg" />
+                  {editForm.formState.errors.fullName && <p className="text-xs text-destructive">{editForm.formState.errors.fullName.message}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>Department</Label>
+                  <Input {...editForm.register("department")} className="rounded-lg" />
+                  {editForm.formState.errors.department && <p className="text-xs text-destructive">{editForm.formState.errors.department.message}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>Designation</Label>
+                  <Input {...editForm.register("designation")} className="rounded-lg" />
+                  {editForm.formState.errors.designation && <p className="text-xs text-destructive">{editForm.formState.errors.designation.message}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>Basic Salary (Rs.)</Label>
+                  <Input type="number" {...editForm.register("basicSalary")} className="rounded-lg" />
+                  {editForm.formState.errors.basicSalary && <p className="text-xs text-destructive">{editForm.formState.errors.basicSalary.message}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>Allowances</Label>
+                  <Input type="number" {...editForm.register("allowances")} className="rounded-lg" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Deductions</Label>
+                  <Input type="number" {...editForm.register("deductions")} className="rounded-lg" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Joining Date</Label>
+                  <Input type="date" {...editForm.register("joiningDate")} className="rounded-lg" />
+                  {editForm.formState.errors.joiningDate && <p className="text-xs text-destructive">{editForm.formState.errors.joiningDate.message}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>Bank Account (Optional)</Label>
+                  <Input {...editForm.register("bankAccount")} className="rounded-lg" />
+                </div>
+                <div className="col-span-2 space-y-2">
+                  <Label>IFSC (Optional)</Label>
+                  <Input {...editForm.register("ifsc")} className="rounded-lg" />
+                </div>
+              </div>
+              <div className="flex gap-3 pt-2">
+                <Button type="button" variant="outline" className="flex-1 rounded-xl" onClick={() => setEditingEmployee(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={editForm.formState.isSubmitting} className="flex-1 rounded-xl">
+                  {editForm.formState.isSubmitting ? "Saving..." : "Save Changes"}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         <div className="bg-card border border-border/50 rounded-2xl shadow-sm overflow-hidden">
           <div className="p-4 border-b border-border/50 flex gap-4 bg-muted/20">
@@ -185,8 +304,8 @@ export default function Employees() {
                   </TableRow>
                 ) : data?.employees?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center py-10 text-muted-foreground flex flex-col items-center">
-                      <AlertCircle className="w-8 h-8 mb-2 opacity-20" />
+                    <TableCell colSpan={5} className="text-center py-10 text-muted-foreground">
+                      <AlertCircle className="w-8 h-8 mb-2 opacity-20 mx-auto" />
                       No employees found.
                     </TableCell>
                   </TableRow>
@@ -213,7 +332,12 @@ export default function Employees() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary rounded-lg">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => openEdit(emp as Employee)}
+                            className="h-8 w-8 text-muted-foreground hover:text-primary rounded-lg"
+                          >
                             <Edit className="w-4 h-4" />
                           </Button>
                           <Button 

@@ -125,15 +125,32 @@ router.post("/", authenticate, requireAdmin, async (req, res) => {
       return;
     }
 
-    const hashed = await bcrypt.hash(password, 12);
     const empId = await generateEmpId();
 
-    const [user] = await db.insert(usersTable).values({
-      username,
-      phone,
-      password: hashed,
-      role: "employee",
-    }).returning();
+    // Check if user already exists (self-registered)
+    const existingUsers = await db.select().from(usersTable).where(eq(usersTable.username, username)).limit(1);
+    let user = existingUsers[0];
+
+    if (user) {
+      // Check if they already have an employee record
+      const existingEmp = await db.select().from(employeesTable).where(eq(employeesTable.userId, user.id)).limit(1);
+      if (existingEmp[0]) {
+        res.status(400).json({ error: "An employee record already exists for this username" });
+        return;
+      }
+      // Update their phone if provided and role to employee
+      await db.update(usersTable).set({ phone, role: "employee" }).where(eq(usersTable.id, user.id));
+    } else {
+      // Create new user account
+      const hashed = await bcrypt.hash(password, 12);
+      const [newUser] = await db.insert(usersTable).values({
+        username,
+        phone,
+        password: hashed,
+        role: "employee",
+      }).returning();
+      user = newUser!;
+    }
 
     const [employee] = await db.insert(employeesTable).values({
       userId: user.id,
@@ -155,7 +172,8 @@ router.post("/", authenticate, requireAdmin, async (req, res) => {
       phone: user.phone,
     });
   } catch (err: any) {
-    if (err.code === "23505") {
+    const pgCode = err.code ?? err.cause?.code;
+    if (pgCode === "23505") {
       res.status(400).json({ error: "Username or phone already exists" });
       return;
     }
